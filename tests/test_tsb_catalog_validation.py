@@ -95,15 +95,38 @@ class TSBCatalogValidationTest(unittest.TestCase):
 
         # Genuinely absent from TSB catalog must remain TSB_KATALOGUNDA_YOK
         absent_cases = [
-            ("Audi", "Q3", "Q3 SUV e-hybrid 200 kW S tronic", 2026),
-            ("Audi", "Q3 Sportback", "Q3 Sportback e-hybrid 200 kW S tronic", 2026),
             ("Ford", "Transit Van", "Transit Van - Trend Van (Ambulans, Jumbo Şasi), 410L MT 4X4, Yüksek Tavan, 2.0L EcoBlue Upgrade 165PS, 6 İleri Manuel, Dizel", 2026),
+            ("Fiat", "Fastback", "Fastback - Icon 1.2 Manuel 1.2 100 HP MT", 2027),
+            ("Audi", "Q9", "Q9 SUV V8 500 kW", 2026),
         ]
         for brand, model, version, year in absent_cases:
             rec = SimpleNamespace(Marka=brand, Model=model, Versiyon_Paket=version, Model_Yili=year, Kaynak_URL="")
             res = matcher.match(rec)
             self.assertEqual(res.status, NO_TSB_STATUS, f"{brand} | {model} | {version}")
             self.assertIsNone(res.tsb_kodu)
+
+    def test_auto_kasko_catalog_matches_newly_added_models_without_manual_mapping(self):
+        matcher = TSBOnlyMatcher()
+        cases = [
+            ("Fiat", "Fastback", "Fastback - Icon 1.2 Manuel 1.2 100 HP MT", 2026, 1699000, 521816),
+            ("Fiat", "Fastback", "Fastback - La Prima 1.2 Manuel 1.2 100 HP MT", 2026, 1799000, 521817),
+            ("Fiat", "Fastback", "Fastback - Icon 1.2 Otomatik 1.2 MHEV 145 HP eDCT", 2026, 2019000, 521818),
+            ("Fiat", "Fastback", "Fastback - La Prima 1.2 Otomatik 1.2 MHEV 145 HP eDCT", 2026, 2099000, 521819),
+            ("Fiat", "Grizzly", "Grizzly - Icon 1.2 Manuel 1.2 100 HP MT", 2026, 1799000, 521820),
+            ("Fiat", "Grizzly", "Grizzly - La Prima 1.2 Manuel 1.2 100 HP MT", 2026, 1899000, 521821),
+            ("Fiat", "Grizzly", "Grizzly - Icon 1.2 Otomatik 1.2 MHEV 145 HP eDCT", 2026, 2099000, 521822),
+            ("Fiat", "Grizzly", "Grizzly - La Prima 1.2 Otomatik 1.2 MHEV 145 HP eDCT", 2026, 2199000, 521823),
+            ("Audi", "Q3", "Q3 SUV e-hybrid 200 kW S tronic", 2026, 5985624, 91682),
+            ("Audi", "Q3 Sportback", "Q3 Sportback e-hybrid 200 kW S tronic", 2026, 6110064, 91683),
+        ]
+        for brand, model, version, year, price, code in cases:
+            rec = SimpleNamespace(
+                Marka=brand, Model=model, Versiyon_Paket=version,
+                Model_Yili=year, Liste_Fiyati_TL=price, Kaynak_URL="",
+            )
+            res = matcher.match(rec)
+            self.assertEqual(res.status, "KESİN", f"{brand} | {model} | {version}")
+            self.assertEqual(res.tsb_kodu, code, f"{brand} | {model} | {version}")
 
 
 if __name__ == "__main__":
